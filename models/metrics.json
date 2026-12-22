@@ -1,0 +1,22 @@
+{
+  "dataset": "synthetic (see sdg/fraud.py)",
+  "rows": 6000,
+  "fraud_share": 0.133,
+  "test_rows": 1200,
+  "precision": 0.866,
+  "recall": 0.85,
+  "f1": 0.858,
+  "roc_auc": 0.921,
+  "feature_importance": {
+    "price_ratio": 0.319,
+    "time_ratio": 0.317,
+    "route_deviation_pct": 0.199,
+    "handoffs": 0.103,
+    "weight_tonnes": 0.029,
+    "distance_km": 0.027,
+    "mode_road": 0.002,
+    "mode_sea": 0.002,
+    "mode_rail": 0.002,
+    "mode_air": 0.001
+  }
+}
