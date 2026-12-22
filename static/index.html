@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SDG Supply Chain Tracker</title>
+<style>
+  :root { --bg:#f3f6f4; --card:#fff; --text:#14201a; --muted:#5f6f66; --line:#dfe7e2; --green:#1f7a4d; --green-2:#e6f3ec; --red:#b42318; --red-2:#fdecea; --amber:#9a6700; --amber-2:#fff4d6; --r:12px; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:14px 20px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+  header h1 { font-size:18px; margin:0; }
+  header small { color:var(--muted); font-family:ui-monospace,monospace; overflow-wrap:anywhere; }
+  main { max-width:1100px; margin:0 auto; padding:20px; display:grid; gap:18px; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:18px; min-width:0; }
+  .row > *, .row3 > * { min-width:0; }
+  .wide { grid-column:1 / -1; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  label { display:block; font-size:13px; font-weight:600; margin:0 0 10px; }
+  input, select { display:block; width:100%; margin-top:4px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  button { font:inherit; font-weight:600; border:0; border-radius:8px; padding:9px 14px; background:var(--green); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--text); border:1px solid var(--line); }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  .muted { color:var(--muted); font-size:13px; }
+  .msg { font-size:13px; margin-top:8px; min-height:18px; }
+  .msg.err { color:var(--red); } .msg.ok { color:var(--green); }
+  .roles { display:flex; flex-wrap:wrap; gap:6px; }
+  .roles button { background:#fff; color:var(--text); border:1px solid var(--line); }
+  .roles button.on { background:var(--green); color:#fff; border-color:var(--green); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:9px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .steps { display:flex; gap:4px; flex-wrap:wrap; }
+  .step { font-size:11px; padding:2px 7px; border-radius:999px; background:#eef2ef; color:var(--muted); }
+  .step.done { background:var(--green-2); color:var(--green); font-weight:600; }
+  .bars div { display:flex; align-items:center; gap:8px; font-size:13px; margin:4px 0; }
+  .bars span.lbl { width:40px; text-transform:capitalize; }
+  .bars span.bar { height:10px; border-radius:6px; background:var(--green); }
+  .risk { border-radius:10px; padding:12px; margin-top:10px; }
+  .risk.low { background:var(--green-2); } .risk.medium { background:var(--amber-2); } .risk.high { background:var(--red-2); }
+  .risk b { text-transform:uppercase; }
+  ul { margin:6px 0 0; padding-left:18px; }
+  .history { font-size:13px; margin:6px 0 0; padding-left:16px; }
+  code { font-size:12px; }
+  .table-wrap { overflow-x:auto; }
+  td.actions { white-space:nowrap; }
+  @media (max-width: 760px) { main { grid-template-columns:minmax(0,1fr); padding:14px; } .row3 { grid-template-columns:1fr 1fr; } table .hide-sm { display:none; } td.actions { white-space:normal; } td.actions button { display:block; width:100%; margin:0 0 6px; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>SDG Supply Chain Tracker</h1>
+    <small id="chain">connecting...</small>
+  </div>
+  <div>
+    <div class="muted" style="margin-bottom:4px">Acting as (each is a different wallet):</div>
+    <div class="roles" id="roles">
+      <button data-role="manufacturer" class="on">Manufacturer</button>
+      <button data-role="transporter">Transporter</button>
+      <button data-role="retailer">Retailer</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>New shipment</h2>
+    <form id="addForm">
+      <label>Product <input name="name" required maxlength="80" placeholder="Organic cotton, 40 bales" /></label>
+      <div class="row">
+        <label>Origin <input name="origin" required maxlength="80" placeholder="Coimbatore" /></label>
+        <label>Destination <input name="destination" required maxlength="80" placeholder="Mumbai" /></label>
+      </div>
+      <div class="row3">
+        <label>Mode
+          <select name="mode"><option>road</option><option>rail</option><option>sea</option><option>air</option></select>
+        </label>
+        <label>Distance (km) <input name="distance_km" type="number" min="1" step="any" required value="1350" /></label>
+        <label>Weight (t) <input name="weight_tonnes" type="number" min="0.01" step="any" required value="8" /></label>
+      </div>
+      <div class="bars" id="bars"></div>
+      <button>Record on chain</button>
+      <div class="msg" id="addMsg"></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Fraud risk check</h2>
+    <form id="fraudForm">
+      <div class="row3">
+        <label>Mode
+          <select name="mode"><option>road</option><option>rail</option><option>sea</option><option>air</option></select>
+        </label>
+        <label>Distance (km) <input name="distance_km" type="number" min="1" step="any" value="1350" required /></label>
+        <label>Weight (t) <input name="weight_tonnes" type="number" min="0.01" step="any" value="8" required /></label>
+      </div>
+      <div class="row">
+        <label>Declared transit (hours) <input name="declared_hours" type="number" min="0.1" step="any" value="8" required /></label>
+        <label>Freight charge (INR) <input name="price_inr" type="number" min="1" step="any" value="95000" required /></label>
+      </div>
+      <div class="row">
+        <label>Route deviation (%) <input name="route_deviation_pct" type="number" min="0" step="any" value="5" /></label>
+        <label>Custody handoffs <input name="handoffs" type="number" min="1" step="1" value="2" /></label>
+      </div>
+      <button>Check risk</button>
+      <div id="fraudResult"></div>
+      <p class="muted" id="modelInfo"></p>
+    </form>
+  </section>
+
+  <section class="card wide">
+    <h2>Shipments on chain</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Product</th><th class="hide-sm">Route</th><th class="hide-sm">CO2e</th><th>Status</th><th></th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6" class="muted">No shipments yet. Record one as the Manufacturer.</td></tr></tbody>
+    </table></div>
+    <div class="msg" id="listMsg"></div>
+  </section>
+</main>
+
+<script>
+const STEPS = ["Manufactured", "InTransit", "Delivered", "Received"];
+const NEXT_ACTOR = { Manufactured: "transporter", InTransit: "transporter", Delivered: "retailer" };
+let actor = "manufacturer";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
+const formData = (form) => Object.fromEntries(new FormData(form).entries());
+const msg = (el, text, ok) => { el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); };
+
+document.querySelectorAll("#roles button").forEach((b) => b.addEventListener("click", () => {
+  actor = b.dataset.role;
+  document.querySelectorAll("#roles button").forEach((x) => x.classList.toggle("on", x === b));
+}));
+
+async function updateBars() {
+  const f = formData($("#addForm"));
+  if (!(f.distance_km > 0 && f.weight_tonnes > 0)) return ($("#bars").innerHTML = "");
+  try {
+    const modes = await api("/api/carbon", { distance_km: +f.distance_km, weight_tonnes: +f.weight_tonnes });
+    const max = Math.max(...Object.values(modes));
+    $("#bars").innerHTML = '<p class="muted" style="margin:0 0 4px">Estimated CO2e by mode for this trip:</p>' +
+      Object.entries(modes).map(([m, kg]) => `<div><span class="lbl">${m}</span><span class="bar" style="width:${Math.max(3, (kg / max) * 55)}%;${m === f.mode ? "" : "opacity:.35"}"></span>${kg.toLocaleString()} kg</div>`).join("");
+  } catch { $("#bars").innerHTML = ""; }
+}
+$("#addForm").addEventListener("input", updateBars);
+
+$("#addForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = formData(e.target);
+  try {
+    const p = await api("/api/shipments", { ...f, actor, distance_km: +f.distance_km, weight_tonnes: +f.weight_tonnes });
+    msg($("#addMsg"), `Recorded shipment #${p.id} (tx ${p.tx.slice(0, 12)}...)`, true);
+    e.target.name.value = "";
+    load();
+  } catch (err) { msg($("#addMsg"), err.message); }
+});
+
+async function advance(id) {
+  try {
+    const p = await api(`/api/shipments/${id}/advance`, { actor });
+    msg($("#listMsg"), `Shipment #${id} is now ${p.status}`, true);
+    load(id);
+  } catch (err) { msg($("#listMsg"), `${err.message} (acting as ${actor})`); }
+}
+
+async function showHistory(id) {
+  const row = document.getElementById(`h${id}`);
+  if (row.innerHTML) return (row.innerHTML = "");
+  const p = await api(`/api/shipments/${id}`);
+  row.innerHTML = `<ul class="history">${p.history.map((h) => `<li><b>${h.status}</b> by ${esc(h.by)} at ${new Date(h.at * 1000).toLocaleString()}</li>`).join("")}</ul>`;
+}
+
+async function load(openId) {
+  const items = await api("/api/shipments");
+  if (!items.length) return;
+  $("#rows").innerHTML = items.map((p) => {
+    const reached = STEPS.indexOf(p.status);
+    const next = NEXT_ACTOR[p.status];
+    return `<tr>
+      <td>${p.id}</td>
+      <td>${esc(p.name)}<div id="h${p.id}"></div></td>
+      <td class="hide-sm">${esc(p.origin)} → ${esc(p.destination)}</td>
+      <td class="hide-sm">${p.carbon_kg.toLocaleString()} kg</td>
+      <td><div class="steps">${STEPS.map((s, i) => `<span class="step ${i <= reached ? "done" : ""}">${s}</span>`).join("")}</div></td>
+      <td class="actions">
+        ${next ? `<button onclick="advance(${p.id})" title="Next step is done by the ${next}">Advance</button>` : ""}
+        <button class="ghost" onclick="showHistory(${p.id})">History</button>
+      </td></tr>`;
+  }).join("");
+  if (openId) showHistory(openId);
+}
+
+$("#fraudForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = formData(e.target);
+  for (const k of ["distance_km", "weight_tonnes", "declared_hours", "price_inr", "route_deviation_pct", "handoffs"]) f[k] = +f[k];
+  try {
+    const r = await api("/api/fraud/score", f);
+    $("#fraudResult").innerHTML = `<div class="risk ${r.risk}"><b>${r.risk} risk</b> · ${(r.probability * 100).toFixed(1)}% fraud probability
+      ${r.reasons.length ? `<ul>${r.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : '<div class="muted">Nothing unusual for this route.</div>'}</div>`;
+  } catch (err) { $("#fraudResult").innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+});
+
+(async () => {
+  const info = await api("/api/info");
+  $("#chain").textContent = `Contract ${info.contract} · chain ${info.chain_id}`;
+  const m = await api("/api/fraud/model");
+  $("#modelInfo").textContent = `Random Forest on ${m.rows.toLocaleString()} ${m.dataset.split(" ")[0]} shipments · held-out precision ${m.precision}, recall ${m.recall}, F1 ${m.f1}, ROC-AUC ${m.roc_auc}`;
+  updateBars();
+  load();
+})();
+</script>
+</body>
+</html>
