@@ -2,6 +2,8 @@
 
 A supply chain tracker built around UN Sustainable Development Goals 12 (responsible consumption) and 13 (climate action). Shipments are recorded on an Ethereum smart contract with role-based permissions, each one carries a CO2e estimate for its route, and a machine learning model flags shipments that look fraudulent.
 
+![Dashboard: a shipment recorded on chain and a flagged fraud check](docs/dashboard.jpg)
+
 ## What it does
 
 - **On-chain tracking:** a Solidity contract records every shipment and an append-only history of who moved it and when.
