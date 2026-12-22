@@ -1,8 +1,8 @@
-unnecessary_files/
-
-node_modules/
-.env
-venv/
 .venv/
+venv/
 __pycache__/
+.pytest_cache/
+build/
+models/*.joblib
+.env
 .DS_Store
